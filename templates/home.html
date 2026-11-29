@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KYL · 可视化工作台</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="KYL 首页"><span class="brand-mark">K</span><span>KYL</span></a>
+    <nav><a class="active" href="/">项目</a><a href="#about">工作区</a></nav>
+    <span class="grow"></span>
+    <span class="machine">LOCAL WORKSPACE</span>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">VIDEO DATA OBSERVATION</p>
+        <h1>可视化工作台</h1>
+        <p class="lede">KYL 的视频结果和数据检查入口。选择一个项目开始看。</p>
+      </div>
+      <div class="hero-meta"><span class="live-dot"></span><span>{{ projects|length }} 个项目</span><span class="meta-sep">·</span><span>实时状态</span></div>
+    </section>
+
+    <section class="section-head"><div><p class="eyebrow">PROJECTS</p><h2>当前项目</h2></div><span class="section-note">点击卡片进入项目</span></section>
+    <section class="project-grid" aria-label="项目列表">
+      {% for project in projects %}
+      <article class="project-card {{ 'is-online' if project.status.up else 'is-offline' }}">
+        <div class="card-top"><span class="project-index">{{ '%02d'|format(loop.index) }}</span><span class="status {{ 'online' if project.status.up else 'offline' }}"><i></i>{{ '运行中' if project.status.up else '未运行' }}</span></div>
+        <div class="card-body"><p class="card-kicker">{{ project.subtitle }}</p><h3>{{ project.title }}</h3><p class="summary">{{ project.summary }}</p></div>
+        <div class="card-footer">
+          <div class="tags">{% for tag in project.tags %}<span>{{ tag }}</span>{% endfor %}</div>
+          <a class="open-link" href="{{ project.mount }}/">打开项目 <span>↗</span></a>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section class="workspace-strip" id="about">
+      <div>
+        <p class="eyebrow">WORKSPACE</p>
+        <h2>统一入口</h2>
+        <p>各项目服务仍在原来的目录里独立运行。这个入口把页面、接口和视频请求转到对应端口。</p>
+      </div>
+      <div class="strip-stat"><strong>{{ projects|selectattr('status.up')|list|length }}</strong><span>在线项目</span></div>
+      <div class="strip-stat"><strong>{{ port }}</strong><span>Portal 端口</span></div>
+    </section>
+  </main>
+  <footer><span>KYL · Video Data Observation</span><span>projects/ 下是各页面的入口链接</span></footer>
+</body>
+</html>

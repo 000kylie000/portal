@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AR + Pika 6 步</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
+  <style>
+    .pika-main { width:min(1440px, calc(100% - 32px)); margin:0 auto; padding:28px 0 72px; }
+    .cases { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:22px; align-items:start; }
+    .pika-head { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; padding-bottom:22px; border-bottom:1px solid var(--line); }
+    .pika-head h1 { margin:0; font-size:32px; letter-spacing:-.03em; }
+    .pika-head p { margin:8px 0 0; color:var(--muted); font-size:14px; }
+    .pika-count { color:var(--muted); font-size:13px; white-space:nowrap; }
+    .case { min-width:0; padding:16px; background:#fff; border:1px solid var(--line); border-radius:10px; }
+    .case-top { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+    .case-index { color:#8ea0b3; font-size:12px; letter-spacing:.08em; }
+    .case-top h2 { margin:0; font-size:16px; font-weight:650; }
+    .ref { width:96px; height:64px; object-fit:cover; border-radius:6px; background:#111; margin-left:auto; }
+    video { display:block; width:100%; aspect-ratio:16/9; background:#111; border-radius:8px; object-fit:contain; }
+    .prompt { margin-top:12px; padding-top:12px; border-top:1px solid #eef2f5; }
+    .prompt h3 { margin:14px 0 8px; font-size:12px; letter-spacing:.08em; color:var(--muted); }
+    .prompt h3:first-child { margin-top:0; }
+    .subject { max-height:180px; overflow:auto; margin:0; padding:10px 12px; white-space:pre-wrap; background:#f6f8fb; border-radius:8px; color:#314054; font-size:13px; line-height:1.6; }
+    .chunks { margin:0; padding-left:18px; color:#314054; font-size:13px; line-height:1.55; }
+    .chunks li { margin:4px 0; }
+    .empty-note { margin-top:28px; color:var(--muted); }
+    @media (max-width:900px) {
+      .pika-head { display:block; }
+      .cases { grid-template-columns:1fr; }
+      .ref { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="KYL 首页"><span class="brand-mark">K</span><span>KYL</span></a>
+    <nav><a href="/">项目</a><a class="active" href="/arpika6/">AR + Pika</a></nav>
+    <span class="grow"></span>
+    <span class="machine">LOCAL WORKSPACE</span>
+  </header>
+  <main class="pika-main">
+    <section class="pika-head">
+      <div>
+        <p class="eyebrow">AR TEACHER + PIKA 6-STEP</p>
+        <h1>arpika6_general</h1>
+        <p>只列出已经写出的视频。画面和声音 prompt 来自这条 case 生成时用的 caption。刷新后新完成的结果会出现。</p>
+      </div>
+      <div class="pika-count">{{ cases|length }} 条视频</div>
+    </section>
+
+    {% if not cases %}
+    <p class="empty-note">output/arpika6_general 里还没有 mp4。</p>
+    {% endif %}
+
+    <section class="cases">
+    {% for case in cases %}
+    <article class="case">
+      <div class="case-top">
+        <span class="case-index">{{ "%03d"|format(loop.index) }}</span>
+        <h2>{{ case.id }}</h2>
+        {% if case.image %}
+        <img class="ref" src="/arpika6/image/{{ case.id }}" alt="{{ case.id }} 首帧">
+        {% endif %}
+      </div>
+      <video controls playsinline loop preload="metadata" src="/arpika6/media/{{ case.id }}?v={{ case.rev }}"></video>
+      <div class="prompt">
+        {% if case.prompt.missing %}
+        <p class="empty-note">没有找到这条 case 的 prompt。</p>
+        {% else %}
+        {% if case.prompt.scene %}
+        <h3>画面</h3>
+        <pre class="subject">{{ case.prompt.scene }}</pre>
+        {% endif %}
+        {% if case.prompt.soundscape %}
+        <h3>声音</h3>
+        <pre class="subject">{{ case.prompt.soundscape }}</pre>
+        {% endif %}
+        {% if case.prompt.music %}
+        <h3>配乐</h3>
+        <pre class="subject">{{ case.prompt.music }}</pre>
+        {% endif %}
+        {% if case.prompt.chunks %}
+        <h3>分块</h3>
+        <ol class="chunks">
+          {% for line in case.prompt.chunks %}
+          <li>{{ line }}</li>
+          {% endfor %}
+        </ol>
+        {% endif %}
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+    </section>
+  </main>
+  <script>
+    const videos = [...document.querySelectorAll(".case video")];
+    let soundOn = false;
+
+    function start(video) {
+      if (soundOn) video.muted = false;
+      const playing = video.play();
+      if (!playing) return;
+      playing.catch(() => {
+        video.muted = true;
+        video.play().catch(() => {});
+      });
+    }
+
+    const visible = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const video = entry.target;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) start(video);
+        else video.pause();
+      });
+    }, { threshold: [0, 0.6] });
+
+    videos.forEach((video) => visible.observe(video));
+
+    function enableSound() {
+      if (soundOn) return;
+      soundOn = true;
+      videos.forEach((video) => {
+        if (!video.paused) {
+          video.muted = false;
+          video.play().catch(() => {});
+        }
+      });
+    }
+
+    window.addEventListener("pointerdown", enableSound, { once: true });
+    window.addEventListener("keydown", enableSound, { once: true });
+  </script>
+</body>
+</html>

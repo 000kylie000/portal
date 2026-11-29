@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>H3 480p 画质对照</title>
+  <link rel="stylesheet" href="/static/portal.css">
+</head>
+<body>
+<main style="max-width: 1180px; margin: 2rem auto; padding: 0 1rem">
+  <a href="/">返回工作台</a>
+  <h1>H3 480p 画质对照</h1>
+  <p>同参考图、同 prompt、seed 123、10 个历史 chunk</p>
+  {% if ready %}
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem">
+    <p>左侧 · Flash eager 基线</p>
+    <p>右侧 · AdaLN 查表 + 完整权重常驻 SP8 + DiT 整图编译 + cuDNN</p>
+  </div>
+  <video style="width:100%" controls playsinline preload="metadata" src="{{ url_for('h3_480_quality_media') }}"></video>
+  {% else %}
+  <p>等待成片，发布后刷新此页即可播放。</p>
+  {% endif %}
+  <section>
+    <h2>BF16 与 FP8 对照</h2>
+    <p>左侧 BF16，右侧去噪与 clean commit 共用 FP8 FFN 权重。</p>
+    {% if fp8_ready %}
+    <video style="width:100%" controls playsinline preload="metadata" src="{{ url_for('h3_480_fp8_media') }}"></video>
+    {% else %}
+    <p>等待 FP8 并排成片。</p>
+    {% endif %}
+  </section>
+  <section>
+    <h2>现有 VAE 与 StreamRender-H3</h2>
+    <p>左侧现有 VAE，右侧 StreamRender-H3。两侧使用同一份视频 latent 和同一条 H3 音频。</p>
+    {% if streamrender_ready %}
+    <video style="width:100%" controls playsinline preload="metadata" src="{{ url_for('h3_streamrender_media') }}"></video>
+    {% else %}
+    <p>等待 StreamRender 对照成片。</p>
+    {% endif %}
+  </section>
+  <section>
+    <h2>768p Attention 后端对照</h2>
+    <p>左侧按 K/V 来源分流，右侧同时按视频和音频 query 分流。</p>
+    {% if query_backend_ready %}
+    <video style="width:100%" controls playsinline preload="metadata" src="{{ url_for('h3_query_backend_media') }}"></video>
+    {% else %}
+    <p>等待 768p 对照成片。</p>
+    {% endif %}
+  </section>
+  <section id="fa3">
+    <h2>768p 主 Attention 对照 · cuDNN 与 FA3 BF16</h2>
+    <p>左侧 cuDNN，右侧 FA3 BF16。两侧使用相同参考图、prompt 和 seed 123，保留 5 个历史 chunk。视频包含两条原声音轨。</p>
+    <p>满窗口四步去噪中位数从 0.936 秒降到 0.886 秒，每个 chunk 节省约 50 ms（5.3%）。画面 SSIM 为 0.974。</p>
+    {% if fa3_ready %}
+    <video style="width:100%" controls playsinline preload="metadata" src="{{ url_for('h3_fa3_media') }}"></video>
+    <p><a href="{{ url_for('h3_fa3_media') }}" download>下载并排视频（含两条原声音轨）</a></p>
+    {% else %}
+    <p>等待 FA3 对照成片同步。</p>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
